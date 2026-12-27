@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Runs INSIDE the gt-openemr openemr container (manage.sh calls it).
+# License: GPL-3.0 (same as OpenEMR; see LICENSE at the repository root).
 #
 #   configure.sh            first run after an install/reset: load the course
 #                           demo data, then apply settings and modules.
@@ -39,12 +40,13 @@ load_demo_data() {
         | sql
     sql < /root/demo_5_0_0_5.sql
     echo "== Upgrading demo data from 5.0.0 to this checkout's schema (sql_upgrade.php)"
-    # openemr.sh removes the upgrade scripts after install; the image keeps
-    # copies. Put them back only while the upgrade runs.
+    # After setup, openemr.sh moves the upgrade scripts (which run without
+    # authentication) out of the web root to /root/openemr-upgrade-scripts.
+    # Put them back only while the upgrade runs.
     local f staged=()
     for f in sql_upgrade.php acl_upgrade.php sql_patch.php; do
         if [[ ! -e "${OE}/${f}" ]]; then
-            install -m 0444 "/root/gt-upgrade/${f}" "${OE}/${f}"
+            install -m 0444 -o apache -g apache "/root/openemr-upgrade-scripts/${f}" "${OE}/${f}"
             staged+=("${OE}/${f}")
         fi
     done
@@ -89,6 +91,16 @@ apply_settings() {
             VALUES (NULL, 1, 1, NOW(), '${ver}')"
 }
 
+# Hosted deployments: the demo data sets admin's password to "pass" (the lab
+# handout's local-only credential). If GT_ADMIN_PASS is set, replace it.
+set_admin_password() {
+    [[ -n "${GT_ADMIN_PASS:-}" ]] || return 0
+    echo "== Setting admin password from GT_ADMIN_PASS"
+    local hash
+    hash=$(php -r 'echo password_hash((string) getenv("GT_ADMIN_PASS"), PASSWORD_DEFAULT);')
+    sql -e "UPDATE users_secure SET password = '${hash}', last_update_password = NOW() WHERE username = 'admin'"
+}
+
 apply_modules() {
     echo "== Modules (OpenEMR module manager CLI)"
     console openemr:zfc-module --modaction=discover
@@ -111,10 +123,12 @@ case "${MODE}" in
         fi
         load_demo_data
         apply_settings
+        set_admin_password
         apply_modules
         ;;
     --settings)
         apply_settings
+        set_admin_password
         apply_modules
         ;;
     *)

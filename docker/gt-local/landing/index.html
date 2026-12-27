@@ -1,0 +1,128 @@
+<!doctype html>
+<!--
+  GT CS6440 local lab landing page. Served at /gt-lab/ by docker/gt-local/landing/gt-lab.conf.
+  Copyright (c) 2026 Tarun Chawdhury
+  License: GNU General Public License 3 (https://github.com/openemr/openemr/blob/master/LICENSE)
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CS6440 EHR Lab (based on OpenEMR)</title>
+<style>
+  :root { color-scheme: light dark; --fg:#1c2430; --muted:#5b6675; --bg:#f6f7f9; --card:#fff; --line:#dde1e7; --accent:#1f5fa8; }
+  @media (prefers-color-scheme: dark) { :root { --fg:#e6e9ee; --muted:#a3adba; --bg:#14181e; --card:#1c222a; --line:#2c343f; --accent:#6aa5ec; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--fg); background:var(--bg); }
+  main { max-width:880px; margin:0 auto; padding:48px 20px 32px; }
+  h1 { font-size:1.6rem; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 28px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px; display:flex; flex-direction:column; }
+  .card h2 { font-size:1.1rem; margin:0 0 6px; }
+  .card p { color:var(--muted); margin:0 0 16px; flex:1; }
+  .btn { display:inline-block; text-align:center; background:var(--accent); color:#fff; text-decoration:none; padding:10px 14px; border-radius:6px; font-weight:600; }
+  .btn:focus-visible { outline:3px solid var(--fg); outline-offset:2px; }
+  table { width:100%; border-collapse:collapse; font-size:.92rem; margin-top:8px; }
+  th, td { text-align:left; padding:4px 6px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; }
+  section { margin-top:28px; }
+  h3 { font-size:1rem; margin:0 0 6px; }
+  code { font-size:.9em; }
+  a { color:var(--accent); }
+  footer { margin-top:36px; padding-top:16px; border-top:1px solid var(--line); color:var(--muted); font-size:.85rem; }
+  .disclaimer { border:1px solid #c9a227; background:rgba(201,162,39,.12); border-radius:8px; padding:12px 14px; margin:0 0 24px; }
+  .disclaimer strong { display:block; margin-bottom:2px; }
+  dialog { max-width:520px; border:1px solid var(--line); border-radius:12px; padding:24px; color:var(--fg); background:var(--card); }
+  dialog::backdrop { background:rgba(0,0,0,.55); }
+  dialog h2 { margin:0 0 10px; font-size:1.2rem; }
+  dialog ul { padding-left:20px; margin:8px 0 18px; }
+  dialog .btn { border:0; cursor:pointer; font:inherit; font-weight:600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>CS6440 EHR Lab</h1>
+  <p class="sub">Georgia Tech CS6440 academic sandbox &middot; built on OpenEMR 8.6.0 &middot; synthetic demo data only</p>
+
+  <div class="disclaimer" role="note">
+    <strong>Sandbox for academic use only</strong>
+    This environment is provided for coursework and is not intended for production or commercial use.
+    All data here is synthetic. Do not enter any PII, PHI or PCI data (no real names, contact details,
+    health information or payment card numbers).
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Provider login</h2>
+      <p>Clinicians, front desk and billing staff. Pick a demo role on the login page; admin's password must be typed.</p>
+      <a class="btn" href="/interface/login/login.php?site=default" target="_blank" rel="noopener">Open provider login &#8599;</a>
+      <table aria-label="Provider demo accounts">
+        <tr><th>Role</th><th>Username</th></tr>
+        <tr><td>Administrator (local install only)</td><td><code>admin</code></td></tr>
+        <tr><td>Physician</td><td><code>physician</code></td></tr>
+        <tr><td>Clinician</td><td><code>clinician</code></td></tr>
+        <tr><td>Accountant</td><td><code>accountant</code></td></tr>
+        <tr><td>Receptionist</td><td><code>receptionist</code></td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Patient portal</h2>
+      <p>What a patient sees. Pick a demo patient on the portal login page to fill in the username, password and email.</p>
+      <a class="btn" href="/portal/index.php?site=default" target="_blank" rel="noopener">Open patient portal &#8599;</a>
+      <table aria-label="Portal demo patients">
+        <tr><th>Patient</th><th>Username</th></tr>
+        <tr><td>Phil</td><td><code>Phil1</code></td></tr>
+        <tr><td>Susan</td><td><code>Susan2</code></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <section>
+    <h3>APIs</h3>
+    <p>FHIR R4 capability statement: <a href="/apis/default/fhir/metadata" target="_blank" rel="noopener">/apis/default/fhir/metadata</a>
+      &middot; SMART configuration: <a href="/apis/default/fhir/.well-known/smart-configuration" target="_blank" rel="noopener">/.well-known/smart-configuration</a></p>
+  </section>
+
+  <footer>
+    <p>OpenEMR is free software: you can redistribute it and/or modify it under the terms of the
+      <a href="/LICENSE" target="_blank" rel="noopener">GNU General Public License version 3</a>.
+      It comes with ABSOLUTELY NO WARRANTY. See
+      <a href="/acknowledge_license_cert.html" target="_blank" rel="noopener">Acknowledgments, Licensing and Certification</a>.</p>
+    <p>This is a course build of OpenEMR with small, marked changes (role picker, this page, Docker setup).
+      It is not an official OpenEMR release and is not affiliated with or endorsed by the OpenEMR project;
+      OpenEMR is a trademark of its respective owner and is used here only to identify the software.</p>
+    <p>Source for this build: <a href="https://github.com/gt-health/openemr" target="_blank" rel="noopener">github.com/gt-health/openemr</a>,
+      commit <code>@GT_GIT_SHA@</code> (<code>@GT_GIT_DESCRIBE@</code>).
+      Upstream project: <a href="https://github.com/openemr/openemr" target="_blank" rel="noopener">github.com/openemr/openemr</a>.</p>
+    <p>All patients and users here are synthetic. No PII, PHI or PCI data may be used or entered.
+      The academic-use notice describes what this sandbox is provided for; it does not change anyone's rights under the GPL.</p>
+  </footer>
+</main>
+
+<dialog id="disclaimer-dialog" aria-labelledby="disclaimer-title">
+  <h2 id="disclaimer-title">Academic sandbox: please read</h2>
+  <p>This environment, built on the open-source OpenEMR software, is a <strong>sandbox for academic use only</strong> (Georgia Tech CS6440).</p>
+  <ul>
+    <li>It is <strong>not intended for production or commercial use</strong>, and it has not been secured, validated or certified for clinical care.</li>
+    <li>All patients, users and records are <strong>synthetic</strong>.</li>
+    <li><strong>Do not use or enter PII, PHI or PCI data</strong>: no real person's name, address, phone, email
+      or ID numbers, no real health information, and no real payment card numbers.</li>
+    <li>The software is provided without warranty, as described in the GNU GPL v3.</li>
+  </ul>
+  <form method="dialog"><button class="btn" id="disclaimer-ok" autofocus>I understand</button></form>
+</dialog>
+<script>
+  (function () {
+    var key = 'gt-lab-disclaimer-ack';
+    var dlg = document.getElementById('disclaimer-dialog');
+    var seen = false;
+    try { seen = sessionStorage.getItem(key) === '1'; } catch (e) { /* storage blocked: show every time */ }
+    if (!seen && dlg && typeof dlg.showModal === 'function') {
+      dlg.addEventListener('close', function () { try { sessionStorage.setItem(key, '1'); } catch (e) {} });
+      dlg.showModal();
+    }
+  })();
+</script>
+</body>
+</html>

@@ -11,8 +11,14 @@ Render the username row
 @copyright Copyright (c) 2023 Robert Down <robertdown@live.com>
 @copyright Copyright (c) 2023 Providence Healthtech
 @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+
+Modified 2026-12-27 by Tarun Chawdhury (GT CS6440): includes the optional demo
+role picker partial when demoLoginAccounts is set.
 #}
 {% block username %}
+{% if demoLoginAccounts is defined and demoLoginAccounts is not empty %}
+    {% include "login/partials/input/demo_role_picker.html.twig" %}
+{% endif %}
 <div id="standard-auth-username" class="{{ username_container_class_list|default(['form-group', 'row'])|join(' ') }}">
     <label for="authUser" class="{{ srOnly }} {{ username_label_class_list|default(['col-form-label', 'col-sm-4'])|join(' ') }}">{{ "Username"|xlt }}</label>
     <div class="{{ username_input_container_class_list|default(['col'])|join(' ') }}">

@@ -1,0 +1,45 @@
+{#
+GT CS6440 lab: demo role picker for the provider login form.
+Rendered only when demoLoginAccounts is non-empty (OPENEMR_DEMO_LOGIN_PICKER=1).
+Picking a role fills the username and, except for admin, the (masked) password.
+
+@package OpenEMR
+@subpackage Login
+@author Tarun Chawdhury
+@copyright Copyright (c) 2026 Tarun Chawdhury
+@license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
+<div id="gt-academic-disclaimer" class="alert alert-warning small" role="note">
+    <strong>{{ "Sandbox for academic use only."|xlt }}</strong>
+    {{ "Not intended for production or commercial use. All data here is synthetic; do not use or enter any PII, PHI or PCI (payment card) data."|xlt }}
+</div>
+<div id="demo-role-picker" class="{{ username_container_class_list|default(['form-group', 'row'])|join(' ') }}">
+    <label for="demoRole" class="{{ srOnly }} {{ username_label_class_list|default(['col-form-label', 'col-sm-4'])|join(' ') }}">{{ "Demo role"|xlt }}</label>
+    <div class="{{ username_input_container_class_list|default(['col'])|join(' ') }}">
+        <select class="form-control" id="demoRole" aria-describedby="demoRoleHelp">
+            <option value="">{{ "Choose a demo role..."|xlt }}</option>
+            {% for account in demoLoginAccounts %}
+                <option value="{{ account.username|attr }}" data-password="{{ account.password|default('')|attr }}" data-needs-password="{{ account.password is null ? '1' : '0' }}">{{ account.role|text }} ({{ account.username|text }})</option>
+            {% endfor %}
+        </select>
+        <small id="demoRoleHelp" class="form-text text-muted">{{ "Synthetic lab accounts only. Admin's password must be typed."|xlt }}</small>
+    </div>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const picker = document.getElementById('demoRole');
+        const user = document.getElementById('authUser');
+        const pass = document.getElementById('clearPass');
+        if (!picker || !user || !pass) {
+            return;
+        }
+        picker.addEventListener('change', function () {
+            const option = picker.options[picker.selectedIndex];
+            user.value = option.value;
+            pass.value = option.dataset.password || '';
+            if (option.value !== '' && option.dataset.needsPassword === '1') {
+                pass.focus();
+            }
+        });
+    });
+</script>

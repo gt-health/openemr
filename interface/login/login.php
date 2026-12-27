@@ -25,6 +25,9 @@
  * @copyright Copyright (c) 2021-2023 Robert Down <robertdown@live.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ *
+ * Modified 2026-12-27 by Tarun Chawdhury (GT CS6440): passes the optional demo
+ * role picker accounts (src/Gt/DemoLoginAccounts.php) to the login template.
  */
 
 // prevent UI redressing
@@ -36,6 +39,7 @@ use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Core\TemplatePageEvent;
+use OpenEMR\Gt\DemoLoginAccounts;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\LogoService;
 use Twig\Error\LoaderError;
@@ -261,6 +265,8 @@ $viewArgs = [
     'displaySecondaryLogo' => $globalsBag->getBoolean('extra_logo_login'),
     'secondaryLogo' => $secondaryLogo,
     'secondaryLogoPosition' => $globalsBag->get('secondary_logo_position'),
+    // GT CS6440 lab role picker; empty unless OPENEMR_DEMO_LOGIN_PICKER=1.
+    'demoLoginAccounts' => DemoLoginAccounts::fromEnvironment()->providerAccounts(),
 ];
 
 /**

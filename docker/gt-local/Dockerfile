@@ -63,8 +63,11 @@ FROM base AS openemr-source
 COPY . /openemr
 # Belt and braces: never ship local secrets or build artefacts even if the
 # ignore file is bypassed.
-RUN rm -rf /openemr/.git /openemr/docker/gt-local/.env /openemr/docker/gt-local/backups \
-    /openemr/node_modules /openemr/vendor
+# Local difference from upstream: docker/ is not copied into the web root.
+# Upstream serves it (including the dev TLS private keys in docker/library);
+# nothing at runtime needs it, because the support scripts are COPYed below
+# straight from the build context.
+RUN rm -rf /openemr/.git /openemr/docker /openemr/node_modules /openemr/vendor
 
 # ----------------------------------------------------------------------------
 # Stage 2: Composer dependencies (same as upstream)
@@ -117,26 +120,36 @@ RUN curl -fsSL --retry 6 --retry-all-errors --retry-delay 10 -o /demo_5_0_0_5.sq
     && echo "${DEMO_SQL_SHA256}  /demo_5_0_0_5.sql" | sha256sum -c -
 
 # ----------------------------------------------------------------------------
-# Stage 5: final image (same layout and permissions as upstream)
+# Stage 5: assemble the web root with upstream's permission scheme
+# ----------------------------------------------------------------------------
+# Local difference from upstream (size): upstream copies the app into the final
+# image and then chmods/chowns it in a second layer, which stores every file
+# twice (~1.3 GB). Doing it here and copying once keeps one copy. Dev-only
+# paths that the project marks export-ignore in .gitattributes (tests, CI,
+# tooling, generated EHI docs) are left out, as in a release archive.
+FROM base AS assemble
+COPY --from=openemr-source /openemr /openemr
+COPY --from=openemr-composer /openemr/vendor /openemr/vendor
+COPY --from=openemr-composer /openemr/composer.json /openemr/composer.lock /openemr/
+COPY --from=openemr-composer /openemr/interface/modules/custom_modules /openemr/interface/modules/custom_modules
+COPY --from=openemr-assets /openemr/public /openemr/public
+RUN cd /openemr \
+    && rm -rf tests ci tools .github .phpstan \
+    && find Documentation/EHI_Export/docs -mindepth 1 ! -name openemr.openemr.xml -delete 2>/dev/null || true
+RUN find /openemr -type d -exec chmod 500 {} + \
+    && find /openemr -type f -exec chmod 400 {} + \
+    && chmod 666 /openemr/sites/default/sqlconf.php \
+    && chmod 700 /openemr/sites/default \
+    && find /openemr/sites/default/documents -type d -exec chmod 700 {} + \
+    && find /openemr/sites/default/documents -type f -exec chmod 600 {} +
+
+# ----------------------------------------------------------------------------
+# Stage 6: final image
 # ----------------------------------------------------------------------------
 FROM base AS production
-COPY --from=openemr-source /openemr /tmp/openemr
-COPY --from=openemr-composer /openemr/vendor /tmp/openemr/vendor
-COPY --from=openemr-composer /openemr/composer.json /tmp/openemr/composer.json
-COPY --from=openemr-composer /openemr/composer.lock /tmp/openemr/composer.lock
-COPY --from=openemr-composer /openemr/interface/modules/custom_modules /tmp/openemr/interface/modules/custom_modules
-COPY --from=openemr-assets /openemr/public /tmp/openemr/public
+COPY --from=assemble --chown=apache:apache /openemr /var/www/localhost/htdocs/openemr
 
-RUN cd /tmp \
-    && find openemr -type d -exec chmod 500 {} + \
-    && find openemr -type f -exec chmod 400 {} + \
-    && chmod 666 openemr/sites/default/sqlconf.php \
-    && chmod 700 openemr/sites/default \
-    && find openemr/sites/default/documents -type d -exec chmod 700 {} + \
-    && find openemr/sites/default/documents -type f -exec chmod 600 {} + \
-    && chown -R apache:apache openemr/ \
-    && mv openemr /var/www/localhost/htdocs/ \
-    && mkdir -p /etc/ssl/certs /etc/ssl/private \
+RUN mkdir -p /etc/ssl/certs /etc/ssl/private \
     && sed -i 's/^ *CustomLog/#CustomLog/' /etc/apache2/httpd.conf \
     && sed -i 's/^ *ErrorLog/#ErrorLog/' /etc/apache2/httpd.conf \
     && sed -i 's/^ *CustomLog/#CustomLog/' /etc/apache2/conf.d/ssl.conf \
@@ -159,28 +172,33 @@ RUN chmod 500 /root/fsupgrade-*.sh
 RUN mkdir -p /run/apache2
 COPY docker/release/utilities/devtoolsLibrary.source /root/
 COPY --from=demo-data /demo_5_0_0_5.sql /root/demo_5_0_0_5.sql
-# openemr.sh deletes the upgrade scripts from the web root after install; keep
-# copies outside it so scripts/configure.sh can upgrade the 5.0.0 demo data.
-RUN mkdir -p /root/gt-upgrade \
-    && cd /var/www/localhost/htdocs/openemr \
-    && cp sql_upgrade.php acl_upgrade.php sql_patch.php /root/gt-upgrade/ \
-    && chmod 444 /root/gt-upgrade/*
 
 RUN mkdir /swarm-pieces \
     && rsync --owner --group --perms --delete --recursive --links /etc/ssl /swarm-pieces/ \
     && rsync --owner --group --perms --delete --recursive --links /var/www/localhost/htdocs/openemr/sites /swarm-pieces/
+
+# Course landing page (/gt-lab/, and / redirects there).
+COPY docker/gt-local/landing/gt-lab.conf /etc/apache2/conf.d/gt-lab.conf
+COPY docker/gt-local/landing/index.html /var/www/localhost/gt-lab/index.html
 
 # Provenance: which checkout this image was built from.
 ARG GT_GIT_SHA=unknown
 ARG GT_GIT_DESCRIBE=unknown
 ARG GT_BUILD_DATE=unknown
 RUN printf 'git_sha=%s\ngit_describe=%s\nbuild_date=%s\nsource=local-checkout\n' \
-      "${GT_GIT_SHA}" "${GT_GIT_DESCRIBE}" "${GT_BUILD_DATE}" > /etc/gt-build-info
-LABEL org.opencontainers.image.title="OpenEMR (GT CS6440 local build)"
+      "${GT_GIT_SHA}" "${GT_GIT_DESCRIBE}" "${GT_BUILD_DATE}" > /etc/gt-build-info \
+    && sed -i -e "s/@GT_GIT_SHA@/${GT_GIT_SHA}/" -e "s/@GT_GIT_DESCRIBE@/${GT_GIT_DESCRIBE}/" \
+       /var/www/localhost/gt-lab/index.html \
+    && chown -R apache:apache /var/www/localhost/gt-lab \
+    && chmod 500 /var/www/localhost/gt-lab && chmod 400 /var/www/localhost/gt-lab/index.html
+# Named as a course lab built on OpenEMR, not as OpenEMR itself (trademark).
+LABEL org.opencontainers.image.title="CS6440 EHR Lab (based on OpenEMR)"
+LABEL org.opencontainers.image.description="Georgia Tech CS6440 academic sandbox built from OpenEMR source. Not an official OpenEMR release; not affiliated with or endorsed by the OpenEMR project."
+LABEL org.opencontainers.image.source="https://github.com/gt-health/openemr"
+LABEL org.opencontainers.image.licenses="GPL-3.0-or-later"
 LABEL org.opencontainers.image.revision="${GT_GIT_SHA}"
 LABEL org.opencontainers.image.version="${GT_GIT_DESCRIBE}"
 LABEL org.opencontainers.image.created="${GT_BUILD_DATE}"
-LABEL edu.gatech.cs6440.source="local-checkout"
 
 CMD [ "./openemr.sh" ]
 EXPOSE 80 443

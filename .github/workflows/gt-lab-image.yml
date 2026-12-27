@@ -1,0 +1,67 @@
+# Builds the GT CS6440 lab image (docker/gt-local) for Apple Silicon/ARM64 and
+# Intel/AMD64 and publishes it to GitHub Container Registry, so students can
+# pull it instead of building locally (set GT_IMAGE in docker/gt-local/.env).
+#
+# Runs on a tag like cs6440-2027spring, or by hand from the Actions tab.
+# The image is published next to its source (this repository) for GPL §6.
+# License: GPL-3.0 (same as OpenEMR).
+name: GT lab image
+
+on:
+  push:
+    tags: ['cs6440-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: gt-lab-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    if: github.repository == 'gt-health/openemr'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image tags and build arguments
+        id: meta
+        run: |
+          image=ghcr.io/gt-health/cs6440-ehr-lab
+          version=$(php -r 'include "version.php"; echo "$v_major.$v_minor.$v_patch";' 2>/dev/null \
+            || sed -n "s/^\$v_\(major\|minor\|patch\) = '\([0-9]*\)';/\2/p" version.php | paste -sd. -)
+          {
+            echo "tags=${image}:${version},${image}:${GITHUB_REF_NAME//\//-}"
+            echo "sha=$(git rev-parse HEAD)"
+            echo "describe=$(git describe --tags --always)"
+            echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/gt-local/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          build-args: |
+            GT_GIT_SHA=${{ steps.meta.outputs.sha }}
+            GT_GIT_DESCRIBE=${{ steps.meta.outputs.describe }}
+            GT_BUILD_DATE=${{ steps.meta.outputs.date }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

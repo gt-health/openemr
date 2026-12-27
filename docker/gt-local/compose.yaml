@@ -1,4 +1,5 @@
 # GT CS6440 local OpenEMR: OpenEMR (built from this checkout) + MariaDB only.
+# License: GPL-3.0 (same as OpenEMR; see LICENSE at the repository root).
 # Use ./manage.sh rather than calling docker compose directly; it always
 # passes -p gt-openemr and this directory's .env.
 name: gt-openemr
@@ -28,8 +29,9 @@ services:
       retries: 3
 
   openemr:
-    image: gt-openemr:local
-    pull_policy: never
+    # Local build by default; set GT_IMAGE in .env to use a published image.
+    image: ${GT_IMAGE:-cs6440-ehr-lab:local}
+    pull_policy: missing
     restart: unless-stopped
     depends_on:
       db:
@@ -44,8 +46,14 @@ services:
       MYSQL_PASS: ${MYSQL_PASS:?set MYSQL_PASS in .env}
       OE_USER: admin
       OE_PASS: ${OE_PASS:?set OE_PASS in .env}
-      # Used by scripts/configure.sh for the portal and OAuth addresses.
-      GT_PUBLIC_URL: https://localhost:${GT_HTTPS_PORT:-9380}
+      # Public base URL for the portal and OAuth addresses (scripts/configure.sh).
+      # Hosted: set GT_PUBLIC_URL in .env, e.g. https://coc-cs6440.cc.gatech.edu
+      GT_PUBLIC_URL: ${GT_PUBLIC_URL:-https://localhost:${GT_HTTPS_PORT:-9380}}
+      # Demo role picker on the login pages (src/Gt/DemoLoginAccounts.php):
+      # local = all demo accounts incl. admin, hosted = without admin, 0 = off.
+      OPENEMR_DEMO_LOGIN_PICKER: ${GT_DEMO_LOGIN_PICKER:-local}
+      # Hosted only: replace the demo admin password ("pass") on configure.
+      GT_ADMIN_PASS: ${GT_ADMIN_PASS:-}
     volumes:
       - sites:/var/www/localhost/htdocs/openemr/sites
       - logs:/var/log
