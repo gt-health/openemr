@@ -32,6 +32,11 @@ set -euo pipefail
 OE_ROOT="/var/www/localhost/htdocs/openemr"
 AUTO_CONFIG="/var/www/localhost/htdocs/openemr/auto_configure.php"
 SQLCONF_FILE="${OE_ROOT}/sites/default/sqlconf.php"
+# The upgrade scripts run without authentication ($ignoreAuth), so after setup
+# they are moved out of the web root to here rather than deleted; a later
+# schema upgrade in the same container puts them back only while it runs.
+UPGRADE_STASH="/root/openemr-upgrade-scripts"
+UPGRADE_SCRIPTS=(sql_upgrade.php acl_upgrade.php sql_patch.php)
 
 # ============================================================================
 # SHELL LIBRARY SOURCING
@@ -752,6 +757,12 @@ PHP
     from_release=$(upgrade_start_release "${installed_release}" "${code_release}")
     [[ "${AUTHORITY}" = "yes" ]] && update_leader_heartbeat
 
+    # After first setup the upgrade scripts live outside the web root; put
+    # them back for the duration of this upgrade (sql_upgrade.php requires
+    # acl_upgrade.php by relative path).
+    local -a restored_scripts=()
+    restore_upgrade_scripts restored_scripts
+
     # sql_upgrade.php resolves its site from $_GET['site'], so prepend the
     # assignment rather than editing the script in place. The name is read from
     # the environment at run time rather than written into the generated source,
@@ -764,6 +775,7 @@ PHP
     } > "${OE_ROOT}/TEMPsql_upgrade.php"; then
         echo "ERROR: could not stage sql_upgrade.php for ${sitename} (file missing?)" >&2
         rm -f "${OE_ROOT}/TEMPsql_upgrade.php"
+        remove_restored_upgrade_scripts "${restored_scripts[@]}"
         return 1
     fi
 
@@ -773,10 +785,12 @@ PHP
         echo "The database may be partially upgraded. Review the errors above and either" >&2
         echo "correct the underlying problem or restore your pre-upgrade backup." >&2
         rm -f "${OE_ROOT}/TEMPsql_upgrade.php"
+        remove_restored_upgrade_scripts "${restored_scripts[@]}"
         return 1
     fi
 
     rm -f "${OE_ROOT}/TEMPsql_upgrade.php"
+    remove_restored_upgrade_scripts "${restored_scripts[@]}"
     [[ "${AUTHORITY}" = "yes" ]] && update_leader_heartbeat
     echo "Completed: schema upgrade for ${sitename} from ${from_release}"
 }
@@ -953,17 +967,45 @@ cleanup_setup_scripts() {
 
     # Only remove setup scripts if OpenEMR is configured
     if [[ "${config_state}" = "1" ]] && [[ -f "${AUTO_CONFIG}" ]]; then
-        echo "Removing setup scripts (keeping upgrade scripts for future upgrades)..."
-        # Remove only the initial installation scripts (not upgrade scripts)
+        echo "Removing setup scripts from the web root..."
         rm -f "${OE_ROOT}/admin.php" \
               "${OE_ROOT}/setup.php" \
               "${OE_ROOT}/auto_configure.php" \
-              "${OE_ROOT}/acl_upgrade.php" \
-              "${OE_ROOT}/sql_patch.php" \
-              "${OE_ROOT}/sql_upgrade.php" \
               "${OE_ROOT}/ippf_upgrade.php"
-        echo "Setup scripts removed (upgrade scripts preserved)"
+        # The upgrade scripts run without authentication, so they must not stay
+        # web-reachable, but check_schema_upgrade needs them on later boots of
+        # this same container (for example after restoring an older backup).
+        # Move them out of the web root instead of deleting them.
+        mkdir -p "${UPGRADE_STASH}"
+        chmod 700 "${UPGRADE_STASH}"
+        local script
+        for script in "${UPGRADE_SCRIPTS[@]}"; do
+            if [[ -f "${OE_ROOT}/${script}" ]]; then
+                mv -f "${OE_ROOT}/${script}" "${UPGRADE_STASH}/${script}"
+            fi
+        done
+        echo "Setup scripts removed; upgrade scripts moved to ${UPGRADE_STASH} (outside the web root)"
     fi
+}
+
+# Copies any upgrade script missing from the web root back from the stash and
+# records which ones it copied in the array named by $1, so the caller can
+# remove exactly those afterwards.
+restore_upgrade_scripts() {
+    local -n restored_ref="$1"
+    local script
+    for script in "${UPGRADE_SCRIPTS[@]}"; do
+        if [[ ! -e "${OE_ROOT}/${script}" ]] && [[ -f "${UPGRADE_STASH}/${script}" ]]; then
+            install -m 0444 -o apache -g apache "${UPGRADE_STASH}/${script}" "${OE_ROOT}/${script}"
+            restored_ref+=("${OE_ROOT}/${script}")
+        fi
+    done
+}
+
+# Removes the upgrade scripts that restore_upgrade_scripts put back.
+remove_restored_upgrade_scripts() {
+    (( $# == 0 )) && return 0
+    rm -f "$@"
 }
 
 # ============================================================================
