@@ -1,0 +1,14 @@
+# Build-context filter for docker/gt-local/Dockerfile (context = repo root).
+.git
+**/.env
+**/.env.*
+!**/.env.example
+docker/gt-local/backups
+node_modules
+vendor
+ccdaservice/node_modules
+tmp
+coverage
+.idea
+.vscode
+**/.DS_Store

@@ -1,0 +1,74 @@
+# GT CS6440 local OpenEMR: OpenEMR (built from this checkout) + MariaDB only.
+# Use ./manage.sh rather than calling docker compose directly; it always
+# passes -p gt-openemr and this directory's .env.
+name: gt-openemr
+
+services:
+  db:
+    image: mariadb:12.3.4@sha256:627879448e584e4483ca080e2278c504e222324a745185b4e313a4e9a5ae3bba
+    restart: unless-stopped
+    command:
+      - mariadbd
+      - --character-set-server=utf8mb4
+      - --innodb-buffer-pool-size=512M
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MYSQL_ROOT_PASS:?set MYSQL_ROOT_PASS in .env}
+      MARIADB_AUTO_UPGRADE: '1'
+    volumes:
+      - db:/var/lib/mysql
+    networks: [gt]
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    healthcheck:
+      test: [CMD, /usr/local/bin/healthcheck.sh, --su-mysql, --connect, --innodb_initialized]
+      start_period: 1m
+      start_interval: 5s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  openemr:
+    image: gt-openemr:local
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - 127.0.0.1:${GT_HTTP_PORT:-8380}:80
+      - 127.0.0.1:${GT_HTTPS_PORT:-9380}:443
+    environment:
+      MYSQL_HOST: db
+      MYSQL_ROOT_PASS: ${MYSQL_ROOT_PASS:?set MYSQL_ROOT_PASS in .env}
+      MYSQL_USER: openemr
+      MYSQL_PASS: ${MYSQL_PASS:?set MYSQL_PASS in .env}
+      OE_USER: admin
+      OE_PASS: ${OE_PASS:?set OE_PASS in .env}
+      # Used by scripts/configure.sh for the portal and OAuth addresses.
+      GT_PUBLIC_URL: https://localhost:${GT_HTTPS_PORT:-9380}
+    volumes:
+      - sites:/var/www/localhost/htdocs/openemr/sites
+      - logs:/var/log
+      - ./scripts:/gt-scripts:ro
+    networks: [gt]
+    mem_limit: 2g
+    memswap_limit: 2g
+    healthcheck:
+      test: [CMD, /usr/bin/curl, --fail, --insecure, --silent, --show-error, https://localhost/meta/health/readyz]
+      start_period: 10m
+      start_interval: 10s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  db:
+    name: gt-openemr-db
+  sites:
+    name: gt-openemr-sites
+  logs:
+    name: gt-openemr-logs
+
+networks:
+  gt:
+    name: gt-openemr-net
