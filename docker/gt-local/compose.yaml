@@ -29,8 +29,9 @@ services:
       retries: 3
 
   openemr:
-    # Local build by default; set GT_IMAGE in .env to use a published image.
-    image: ${GT_IMAGE:-cs6440-ehr-lab:local}
+    # manage.sh chooses the image (GT_IMAGE, a local build, or the published one)
+    # and passes it as GT_RUN_IMAGE.
+    image: ${GT_RUN_IMAGE:-${GT_IMAGE:-cs6440-ehr-lab:local}}
     pull_policy: missing
     restart: unless-stopped
     depends_on:

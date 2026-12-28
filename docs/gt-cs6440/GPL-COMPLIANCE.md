@@ -49,9 +49,11 @@ starts handing the software out in a new way.
 
 ### If the course distributes the image
 
-The workflow `.github/workflows/gt-lab-image.yml` does this on a `cs6440-*` tag:
-it builds `ghcr.io/gt-health/cs6440-ehr-lab` from the tagged commit of this
-public repository. The image labels `org.opencontainers.image.source` and
+The workflow `.github/workflows/gt-lab-image.yml` does this: it builds
+`ghcr.io/gt-health/cs6440-ehr-lab` (linux/amd64 and linux/arm64) from a commit
+of this public repository. Publishing the image alongside that public source is
+what GPLv3 §6(d) asks for: equivalent access to the corresponding source from
+the same place. The image labels `org.opencontainers.image.source` and
 `org.opencontainers.image.revision` point at that commit.
 
 1. Push the tag to https://github.com/gt-health/openemr *before* or *with* the

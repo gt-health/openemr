@@ -9,7 +9,7 @@ through WSL2, or Linux.
 > All data is synthetic. **Do not use or enter PII, PHI or PCI data.**
 > Not an official OpenEMR release; see [GPL, trademark and data-use notes](../../docs/gt-cs6440/GPL-COMPLIANCE.md).
 
-- Students: [docs/gt-cs6440/STUDENT-SETUP.md](../../docs/gt-cs6440/STUDENT-SETUP.md)
+- **Students: start with the [student guide](../../docs/gt-cs6440/STUDENT-SETUP.md).**
 - Instructors (hosting, sizing, upgrades): [docs/gt-cs6440/DEPLOYMENT.md](../../docs/gt-cs6440/DEPLOYMENT.md)
 
 ## Quick start
@@ -33,9 +33,15 @@ Open **https://localhost:9380/** and accept the self-signed certificate once.
   in `.env`.
 - **Memory limits:** OpenEMR 2 GB; MariaDB 1.5 GB with
   `innodb_buffer_pool_size=512M`. Measured idle use is about 0.6-0.9 GB in total.
-- **Image:** `cs6440-ehr-lab:local` (about 1.9 GB), built from this checkout.
-  Alternatively, a published `ghcr.io/gt-health/cs6440-ehr-lab:<version>` via
-  `GT_IMAGE` in `.env`.
+- **Image, chosen in this order:**
+  1. `GT_IMAGE`, if set in `.env`.
+  2. A local build (`cs6440-ehr-lab:local`), if one exists.
+  3. The published multi-architecture image
+     `ghcr.io/gt-health/cs6440-ehr-lab:8.6.0` (linux/amd64 + linux/arm64), about
+     330 MB to download.
+
+  If that download fails, `start` builds locally (about 1.9 GB on disk; it needs
+  about 4 GB of Docker memory and 15 GB of free disk).
 
 ## Commands
 
@@ -52,6 +58,7 @@ project. It is written for the stock macOS `/bin/bash` (3.2) as well as Linux.
 | `./manage.sh status` | Health, URLs, OpenEMR version, image commit, memory use |
 | `./manage.sh log [openemr\|db]` | Follow the logs; both by default. Ctrl-C to quit. |
 | `./manage.sh build` | Rebuild the image from this checkout for this machine's architecture |
+| `./manage.sh update` | Download the latest published image and restart. Data is kept. |
 | `./manage.sh backup` | Save `backups/<timestamp>/openemr.sql.gz` and `sites.tar.gz` (git-ignored) |
 | `./manage.sh reset [--yes]` | Delete **only** this project's volumes and reinstall. Asks you to type `yes` unless `--yes` is given (for cron). |
 | `./manage.sh configure` | Re-apply settings and modules without touching data |
@@ -67,7 +74,7 @@ on unusual machines. After changing application code, run
 |---|---|---|
 | `MYSQL_ROOT_PASS`, `MYSQL_PASS`, `OE_PASS` | (required) | Local database and install passwords |
 | `GT_HTTP_PORT`, `GT_HTTPS_PORT` | 8380, 9380 | Host ports (127.0.0.1 only) |
-| `GT_IMAGE` | `cs6440-ehr-lab:local` | Image to run. A registry name is pulled; the local tag is built. |
+| `GT_IMAGE` | (unset) | Pin an image. Unset: a local build if present, else the published image. |
 | `GT_DEMO_LOGIN_PICKER` | `local` | Login-page demo dropdown: `local` (with admin), `hosted` (without admin), `0` (off: upstream pages) |
 | `GT_PUBLIC_URL` | `https://localhost:<GT_HTTPS_PORT>` | Hosted: the public address, used for the portal and OAuth links |
 | `GT_ADMIN_PASS` | (empty) | Hosted: replaces the demo admin password `pass` |

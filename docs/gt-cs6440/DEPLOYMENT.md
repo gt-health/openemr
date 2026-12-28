@@ -13,9 +13,10 @@ The GPL, trademark and data rules are in [GPL-COMPLIANCE.md](GPL-COMPLIANCE.md).
    `./manage.sh check`. Students whose machine fails are told, by the script,
    to use the hosted lab.
 3. **Publish a prebuilt multi-architecture image** (Apple Silicon/ARM64 and
-   Intel/AMD64) with the `GT lab image` workflow. Then neither the server nor
-   students build anything: they download about 330 MB instead of spending
-   15-30 minutes and about 15 GB building.
+   Intel/AMD64) with the `GT lab image` workflow; see "Publishing the image"
+   below. `manage.sh` downloads it by default (about 330 MB), so neither the
+   server nor students build anything. If it isn't available, `manage.sh`
+   falls back to building locally.
 4. **Retire `docker/development-easy` for students.** It runs six containers
    (including Selenium, CouchDB, LDAP and phpMyAdmin) and installs Composer and
    npm dependencies at first start. In the current student repository (7.0.2) it
@@ -97,6 +98,34 @@ in `.env.example`.
 
 The quiz answer key is not kept in this public repository. Keep the
 "labels to recheck" list with the quiz in Canvas.
+
+## Publishing the image
+
+The workflow `.github/workflows/gt-lab-image.yml` builds on **native** GitHub
+runners: `ubuntu-24.04` for amd64 and `ubuntu-24.04-arm` for arm64, both free
+for public repositories. It then merges the two into one multi-architecture
+image. `docker pull` picks the matching one, so the same command works on
+every machine in the student guide's table.
+
+1. **Settings > Actions > General:** choose "Allow select actions". Allow
+   GitHub- and Docker-authored actions (`actions/*`, `docker/*`), and leave the
+   upstream workflows disabled.
+2. **Run it:**
+   - by hand: Actions > GT lab image > Run workflow, on `gt-sandbox`; or
+   - from a tag: `git tag cs6440-2027spring && git push origin cs6440-2027spring`.
+3. **Make it public** (first time only): your org's Packages > `cs6440-ehr-lab`
+   > Package settings > Change visibility > Public.
+4. **Check it:**
+   `docker buildx imagetools inspect ghcr.io/gt-health/cs6440-ehr-lab:8.6.0`
+   should list both `linux/amd64` and `linux/arm64`.
+
+It produces two tags: `:8.6.0`, which moves to the latest build and is the
+one `manage.sh` uses, and `:cs6440-<term>`, which is fixed. Pushing an image
+built on a single Mac would be arm64 only, which Intel and AMD machines can't
+run. Use the workflow instead.
+
+GPL: each image's labels name its source repository and commit, and that
+commit is public here. Keep the tag for as long as the image is offered.
 
 **GitHub Actions on the fork:** the fork inherits about 85 upstream workflows
 (tests, releases, bots). Most have no reason to run in a course fork, and some

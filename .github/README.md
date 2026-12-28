@@ -13,11 +13,11 @@ used as an academic sandbox for the Electronic Health Records lab.
 ## Students
 
 Follow the Lab 1 page on Canvas. The GT hosted lab is the recommended option. To
-run the lab on your own computer (macOS Apple Silicon or Intel, Windows with WSL2,
-or Linux), see **[docs/gt-cs6440/STUDENT-SETUP.md](../docs/gt-cs6440/STUDENT-SETUP.md)**:
+run the lab on your own computer (Mac with Apple Silicon or Intel, Windows with
+WSL2, or Linux), read the **[student guide](../docs/gt-cs6440/STUDENT-SETUP.md)**. In short:
 
 ```bash
-git clone https://github.com/gt-health/openemr.git cs6440-ehr-lab
+git clone -b gt-sandbox https://github.com/gt-health/openemr.git cs6440-ehr-lab
 cd cs6440-ehr-lab/docker/gt-local
 cp .env.example .env      # set the passwords
 ./manage.sh check         # tells you to use the hosted lab if your machine can't run it

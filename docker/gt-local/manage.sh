@@ -22,13 +22,16 @@ MIN_MEM_MIB_BUILD=3600    # Docker memory when building the image here
 MIN_DISK_GB_RUN=8
 MIN_DISK_GB_BUILD=15
 MIN_COMPOSE_VERSION=2.20  # healthcheck start_interval support
+# Prebuilt multi-architecture image (amd64 + arm64) published by the
+# "GT lab image" workflow. Used unless GT_IMAGE is set or a local build exists.
+PUBLISHED_IMAGE="ghcr.io/gt-health/cs6440-ehr-lab:8.6.0"
 # ---------------------------------------------------------------------------
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "${DIR}/../.." && pwd)"
 PROJECT=gt-openemr
 ENV_FILE="${DIR}/.env"
-LOCAL_IMAGE=cs6440-ehr-lab:local
+LOCAL_IMAGE="${GT_LOCAL_IMAGE:-cs6440-ehr-lab:local}"
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 info() { echo "==> $*"; }
@@ -43,7 +46,20 @@ load_env() {
     set -a; . "${ENV_FILE}"; set +a
     HTTP_PORT="${GT_HTTP_PORT:-8380}"
     HTTPS_PORT="${GT_HTTPS_PORT:-9380}"
-    IMAGE="${GT_IMAGE:-${LOCAL_IMAGE}}"
+    resolve_image
+}
+
+# Which image to run: GT_IMAGE if set; else a local build if one exists
+# (maintainers, or an earlier fallback build); else the published image.
+resolve_image() {
+    if [[ -n "${GT_IMAGE:-}" ]]; then
+        IMAGE="${GT_IMAGE}"; IMAGE_CHOSEN=explicit
+    elif command -v docker >/dev/null 2>&1 && docker image inspect "${LOCAL_IMAGE}" >/dev/null 2>&1; then
+        IMAGE="${LOCAL_IMAGE}"; IMAGE_CHOSEN=local
+    else
+        IMAGE="${PUBLISHED_IMAGE}"; IMAGE_CHOSEN=published
+    fi
+    export GT_RUN_IMAGE="${IMAGE}"   # compose.yaml reads this; GT_IMAGE stays the user's choice
 }
 
 docker_ready() { command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; }
@@ -125,7 +141,7 @@ run_checks() { # [build]: skip the .env and port checks
     CHECK_FAILS=0; CHECK_FIXES=0; CHECK_WARNS=0
     local context="${1:-}" os arch kernel need_build=0 mem_min disk_min
     os=$(uname -s); arch=$(uname -m); kernel=$(uname -r)
-    if [[ -f "${ENV_FILE}" ]]; then load_env; else IMAGE="${GT_IMAGE:-${LOCAL_IMAGE}}"; fi
+    if [[ -f "${ENV_FILE}" ]]; then load_env; else resolve_image; fi
     echo "Checking whether this machine can run the lab locally..."
 
     case "${os}" in
@@ -183,8 +199,10 @@ run_checks() { # [build]: skip the .env and port checks
 
         if (( need_build )); then
             check_line WARN "Image" "not built yet: first start builds it here (about 15-30 min)"
+        elif image_present; then
+            check_line OK "Image" "${IMAGE} (present)"
         else
-            check_line OK "Image" "${IMAGE}"
+            check_line OK "Image" "${IMAGE} (downloaded on first start, about 330 MB)"
         fi
     fi
 
@@ -287,15 +305,45 @@ cmd_build() {
         "${REPO}"
 }
 
+# Building needs more than running; check before falling back to a build.
+build_resources_ok() {
+    local mem_mib free data_dir
+    mem_mib=$(( $(docker info --format '{{.MemTotal}}' 2>/dev/null || echo 0) / 1024 / 1024 ))
+    if [[ "$(uname -s)" == Darwin ]]; then data_dir="${HOME}"; else data_dir=$(docker info --format '{{.DockerRootDir}}' 2>/dev/null || echo /); fi
+    [[ -d "${data_dir}" ]] || data_dir=/
+    free=$(free_disk_gb "${data_dir}")
+    (( mem_mib >= MIN_MEM_MIB_BUILD )) && [[ -n "${free}" ]] && (( free >= MIN_DISK_GB_BUILD ))
+}
+
 ensure_image() {
     image_present && return 0
-    if image_is_local_tag; then
-        info "Image ${IMAGE} not found; building it from this checkout."
-        cmd_build
+    if ! image_is_local_tag; then
+        info "Downloading ${IMAGE} (about 330 MB, first time only)"
+        if docker pull --quiet "${IMAGE}"; then
+            return 0
+        fi
+        [[ "${IMAGE_CHOSEN:-}" == explicit ]] && die "could not pull ${IMAGE}. Check GT_IMAGE in .env, or remove it."
+        info "The prebuilt image is not available; building it on this machine instead (15-30 min)."
+        IMAGE="${LOCAL_IMAGE}"; export GT_RUN_IMAGE="${IMAGE}"
+        if [[ "${GT_SKIP_CHECK:-0}" != 1 ]] && ! build_resources_ok; then
+            echo "  Building needs ${MIN_MEM_MIB_BUILD} MiB of Docker memory and ${MIN_DISK_GB_BUILD} GB free disk."
+            print_hosted_option
+            exit 3
+        fi
     else
-        info "Pulling ${IMAGE}"
-        docker pull --quiet "${IMAGE}" || die "could not pull ${IMAGE}. Check GT_IMAGE in .env, or remove it to build locally."
+        info "Image ${IMAGE} not found; building it from this checkout."
     fi
+    cmd_build
+}
+
+cmd_update() {
+    need_docker; load_env
+    if image_is_local_tag; then
+        die "this lab runs a local build (${IMAGE}). Rebuild it with: $0 build && $0 start"
+    fi
+    info "Downloading the latest ${IMAGE}"
+    docker pull "${IMAGE}"
+    cmd_start
 }
 
 cmd_start() {
@@ -382,6 +430,7 @@ Usage: $(basename "$0") <command>
   status            Container health, URLs, OpenEMR version, memory use
   log [openemr|db]  Follow logs (both by default; Ctrl-C to quit)
   build             Rebuild the image from this checkout
+  update            Download the latest published image and restart (data kept)
   backup            Save database + sites folder to backups/<timestamp>/
   reset [--yes]     Delete only this project's data and start fresh (asks for "yes")
   configure         Re-apply module and global settings (keeps data)
@@ -399,6 +448,7 @@ case "${1:-}" in
     status) cmd_status ;;
     log|logs) shift; cmd_log "${1:-}" ;;
     build) preflight build; cmd_build ;;
+    update) cmd_update ;;
     backup) cmd_backup ;;
     reset) shift; cmd_reset "${1:-}" ;;
     configure) need_docker; load_env; configure --settings ;;
