@@ -77,18 +77,41 @@ The GPL, trademark and data rules are in [GPL-COMPLIANCE.md](GPL-COMPLIANCE.md).
 |---|---|
 | Global settings (portal, APIs, vendor features) | `docker/gt-local/scripts/settings.conf` |
 | Which modules are on or off | `KEEP_MODULES` / `OFF_MODULES` in `scripts/configure.sh` |
-| Demo accounts in the login dropdowns | `src/Gt/DemoLoginAccounts.php` |
+| Demo accounts in the login dropdowns | `docker/gt-local/landing/accounts-local.json`, `accounts-hosted.json` |
 | Hosted URLs, VPN link, minimum machine specs | the block at the top of `manage.sh` |
-| Start page and notices | `docker/gt-local/landing/index.html`, and the two picker templates |
+| Start page, notices, login dropdown | `docker/gt-local/landing/` (`index.html`, `demo-picker.js`, `gt-lab.conf`) |
 
-**Moving to a new upstream OpenEMR release:**
+**Custom files stay in our own folders.** No OpenEMR application file is
+modified, so an upstream merge can't overwrite or conflict with the course
+changes:
+
+| Folder or file | Holds |
+|---|---|
+| `docker/gt-local/` | Everything that runs: Dockerfile, compose, `manage.sh`, scripts, start page, login dropdown |
+| `docs/gt-cs6440/` | Course docs |
+| `.github/README.md`, `.github/workflows/gt-lab-image.yml` | GitHub front page and image workflow (GitHub requires these paths) |
+| `.github/workflows-upstream-disabled/` | Upstream workflows, inactive |
+| `docker/release/openemr.sh` | The one changed upstream file: the upgrade-script fix. Worth proposing upstream so the fork stops carrying it. |
+
+The login dropdown works without touching OpenEMR: Apache adds
+`landing/demo-picker.js` to the two login pages as they're served.
+
+**Taking upstream fixes.** Merge locally with the helper; never use GitHub's
+"Sync fork". Choose what to merge:
+
+| Merge | When |
+|---|---|
+| `upstream/rel-860` | **Recommended.** The 8.6.x maintenance branch: bug and security fixes only, no schema surprises. |
+| `v8_6_1`, `v8_6_2`, … | Patch release tags, when published. The same fixes, frozen at a release. |
+| `git cherry-pick <sha>` | One urgent upstream fix, for example a security patch, between merges. |
+| `master` | **No.** Next-version development; the helper refuses it. Move to a new major version (8.7) between terms by merging its `v8_7_0` tag. |
 
 ```bash
-git remote add upstream https://github.com/openemr/openemr.git   # once
-git fetch upstream --tags
-git merge v8_X_Y                      # conflicts, if any, are in the files listed in GPL-COMPLIANCE.md section 6
+docker/gt-local/scripts/upstream-merge.sh upstream/rel-860
 cd docker/gt-local
 ./manage.sh build && ./manage.sh reset --yes && ./manage.sh selftest
+# walk through the lab and quiz by hand, then:
+git push origin gt-sandbox
 ```
 
 Then walk through the lab and quiz by hand on the new build, because screen
@@ -141,7 +164,15 @@ commit is public here. Keep the tag for as long as the image is offered.
   Making `gt-sandbox` the default branch (Settings > General) adds the
   "Run workflow" button for the lab image and shows the course README.
 - Actions policy (Settings > Actions > General): "Allow gt-health, and select
-  non-gt-health" with `actions/*,docker/*`. Leave SHA pinning off.
+  non-gt-health", allowing **only the exact action versions the lab workflow
+  uses**: `actions/checkout@v4`, `actions/upload-artifact@v4`,
+  `actions/download-artifact@v4`, `docker/setup-buildx-action@v3`,
+  `docker/login-action@v3`, `docker/build-push-action@v6`. Upstream workflows
+  use other versions, so even one that slipped back into `.github/workflows/`
+  would be blocked before running. If you change an action version in
+  `gt-lab-image.yml`, add it to this list too. Leave SHA pinning off.
+- Branch ruleset "protect gt-sandbox (course branch)": blocks force pushes
+  and deletion, so Sync fork's "Discard commits" can't wipe the branch.
 
 ## What was verified (December 2026)
 

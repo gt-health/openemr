@@ -14,9 +14,6 @@
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2020 Tyler Wrenn <tyler@tylerwrenn.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
- * Modified 2026-12-27 by Tarun Chawdhury (GT CS6440): renders the optional demo
- * patient picker and academic-use notice (src/Gt/DemoLoginAccounts.php).
  */
 
 // prevent UI redressing
@@ -31,7 +28,6 @@ use OpenEMR\Common\Auth\Exception\OneTimeAuthExpiredException;
 use OpenEMR\Common\Auth\OneTimeAuth;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Gt\DemoLoginAccounts;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -694,13 +690,6 @@ if (!($session->has('password_update') || ($globalsBag->getBoolean('portal_two_p
                 <?php if (isset($redirectUrl)) { ?>
                     <input id="redirect" type="hidden" name="redirect" value="<?php echo attr($redirectUrl); ?>" />
                 <?php } ?>
-                <?php
-                // GT CS6440 lab patient picker; nothing is rendered unless OPENEMR_DEMO_LOGIN_PICKER=1.
-                $demoPortalAccounts = DemoLoginAccounts::fromEnvironment()->portalAccounts();
-                if ($demoPortalAccounts !== []) {
-                    echo ServiceContainer::getTwig()->render('portal/login/demo_user_picker.html.twig', ['accounts' => $demoPortalAccounts]);
-                }
-                ?>
                 <div class="form-group">
                     <label for="uname"><?php echo xlt('Username') ?></label>
                     <input type="text" class="form-control" name="uname" id="uname" autocomplete="none" required aria-describedby="unameHelp" />

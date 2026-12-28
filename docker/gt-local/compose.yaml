@@ -50,8 +50,9 @@ services:
       # Public base URL for the portal and OAuth addresses (scripts/configure.sh).
       # Hosted: set GT_PUBLIC_URL in .env, e.g. https://coc-cs6440.cc.gatech.edu
       GT_PUBLIC_URL: ${GT_PUBLIC_URL:-https://localhost:${GT_HTTPS_PORT:-9380}}
-      # Demo role picker on the login pages (src/Gt/DemoLoginAccounts.php):
-      # local = all demo accounts incl. admin, hosted = without admin, 0 = off.
+      # Demo account dropdown on the login pages (landing/demo-picker.js, added
+      # by Apache, no OpenEMR file changed): local = all demo accounts incl.
+      # admin, hosted = without admin, 0 = off (pages exactly as upstream).
       OPENEMR_DEMO_LOGIN_PICKER: ${GT_DEMO_LOGIN_PICKER:-local}
       # Hosted only: replace the demo admin password ("pass") on configure.
       GT_ADMIN_PASS: ${GT_ADMIN_PASS:-}

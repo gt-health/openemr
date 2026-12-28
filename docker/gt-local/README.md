@@ -118,6 +118,7 @@ in-app portal messaging does.
 | Permissions are set in a separate build stage and the app is copied once | Upstream stores the app twice (3.7 GB vs 1.9 GB) |
 | The asset build is pinned to 2 CPUs | Fits a 4 GB Docker VM |
 | A course start page at `/gt-lab/` (and `/` redirects there) | Links to both logins, with the academic-use notice |
+| Apache adds `landing/demo-picker.js` to the two login pages | Demo account dropdown and notice without changing any OpenEMR file |
 
 ## Known limits
 

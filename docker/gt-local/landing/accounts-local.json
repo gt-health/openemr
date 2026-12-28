@@ -1,0 +1,14 @@
+{
+  "_comment": "GT CS6440 demo accounts for a student's own machine. Synthetic data from OpenEMR's public demo dataset. password null = typed by hand.",
+  "provider": [
+    {"role": "Administrator", "username": "admin", "password": null},
+    {"role": "Physician", "username": "physician", "password": "physician"},
+    {"role": "Clinician", "username": "clinician", "password": "clinician"},
+    {"role": "Accountant", "username": "accountant", "password": "accountant"},
+    {"role": "Front desk receptionist", "username": "receptionist", "password": "receptionist"}
+  ],
+  "portal": [
+    {"role": "Phil", "username": "Phil1", "password": "phil", "email": "heya@invalid.email.com"},
+    {"role": "Susan", "username": "Susan2", "password": "susan", "email": "nana@invalid.email.com"}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "_comment": "GT CS6440 demo accounts for the shared GT server: no admin. Synthetic data from OpenEMR's public demo dataset.",
+  "provider": [
+    {"role": "Physician", "username": "physician", "password": "physician"},
+    {"role": "Clinician", "username": "clinician", "password": "clinician"},
+    {"role": "Accountant", "username": "accountant", "password": "accountant"},
+    {"role": "Front desk receptionist", "username": "receptionist", "password": "receptionist"}
+  ],
+  "portal": [
+    {"role": "Phil", "username": "Phil1", "password": "phil", "email": "heya@invalid.email.com"},
+    {"role": "Susan", "username": "Susan2", "password": "susan", "email": "nana@invalid.email.com"}
+  ]
+}

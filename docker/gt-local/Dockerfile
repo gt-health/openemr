@@ -177,9 +177,14 @@ RUN mkdir /swarm-pieces \
     && rsync --owner --group --perms --delete --recursive --links /etc/ssl /swarm-pieces/ \
     && rsync --owner --group --perms --delete --recursive --links /var/www/localhost/htdocs/openemr/sites /swarm-pieces/
 
-# Course landing page (/gt-lab/, and / redirects there).
+# Course start page (/gt-lab/, and / redirects there) and the login-page demo
+# account dropdown. Apache adds demo-picker.js to the two login pages
+# (gt-lab.conf); no OpenEMR file is changed.
 COPY docker/gt-local/landing/gt-lab.conf /etc/apache2/conf.d/gt-lab.conf
-COPY docker/gt-local/landing/index.html /var/www/localhost/gt-lab/index.html
+COPY docker/gt-local/landing/index.html docker/gt-local/landing/demo-picker.js \
+     docker/gt-local/landing/accounts-local.json docker/gt-local/landing/accounts-hosted.json \
+     /var/www/localhost/gt-lab/
+RUN cp /var/www/localhost/gt-lab/accounts-local.json /var/www/localhost/gt-lab/accounts-1.json
 
 # Provenance: which checkout this image was built from.
 ARG GT_GIT_SHA=unknown
@@ -190,7 +195,7 @@ RUN printf 'git_sha=%s\ngit_describe=%s\nbuild_date=%s\nsource=local-checkout\n'
     && sed -i -e "s/@GT_GIT_SHA@/${GT_GIT_SHA}/" -e "s/@GT_GIT_DESCRIBE@/${GT_GIT_DESCRIBE}/" \
        /var/www/localhost/gt-lab/index.html \
     && chown -R apache:apache /var/www/localhost/gt-lab \
-    && chmod 500 /var/www/localhost/gt-lab && chmod 400 /var/www/localhost/gt-lab/index.html
+    && chmod 500 /var/www/localhost/gt-lab && chmod 400 /var/www/localhost/gt-lab/*
 # Named as a course lab built on OpenEMR, not as OpenEMR itself (trademark).
 LABEL org.opencontainers.image.title="CS6440 EHR Lab (based on OpenEMR)"
 LABEL org.opencontainers.image.description="Georgia Tech CS6440 academic sandbox built from OpenEMR source. Not an official OpenEMR release; not affiliated with or endorsed by the OpenEMR project."

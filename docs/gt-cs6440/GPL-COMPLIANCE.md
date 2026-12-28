@@ -39,8 +39,8 @@ starts handing the software out in a new way.
 | GPLv3 term | How it's met |
 |---|---|
 | §4/§5: keep the copyright notices, the license text and the no-warranty statement | No upstream header was removed or edited. `LICENSE` is unchanged and ships in the image at `/var/www/localhost/htdocs/openemr/LICENSE`. |
-| §5(a): modified files carry prominent notices with a date | Each changed upstream file has a "Modified 2026-12-27 by … (GT CS6440)" note in its header: `interface/login/login.php`, `portal/index.php`, `templates/login/partials/input/username.html.twig`. `git log` gives the full history. |
-| §5(b)/(c): the modified work stays under GPL-3 and states so | New files carry `@license … GNU General Public License 3` headers: `src/Gt/*.php`, the two picker `.twig` files, and `docker/gt-local/landing/*`. Shell scripts and config carry a `License: GPL-3.0` comment. |
+| §5(a): modified files carry prominent notices with a date | The only changed OpenEMR file is `docker/release/openemr.sh`, which has a dated "Modified 2026-12-27 by … (GT CS6440 fork)" notice in its header. The login dropdown is added by Apache at runtime, so no application file is modified. `git log` gives the full history. |
+| §5(b)/(c): the modified work stays under GPL-3 and states so | New files carry a GPL-3 notice: `docker/gt-local/**` (scripts, config, `landing/demo-picker.js`, `landing/index.html`), `docs/gt-cs6440/*` and the workflow. |
 | §5(d): "Appropriate Legal Notices" in the interactive UI | The login page keeps upstream's "Acknowledgments, Licensing and Certification" link. The landing page footer states the GPL, the lack of warranty, and links to the license, the acknowledgements page and the source. |
 | §6: corresponding source for object code | The image is built from this repository. It contains the full PHP, Twig and JS source as run. The compiled CSS comes from the SCSS in the repo. The build scripts are [`docker/gt-local/Dockerfile`](../../docker/gt-local/Dockerfile) and `manage.sh`. The exact commit is in the image label `org.opencontainers.image.revision`, in `/etc/gt-build-info` and in the landing page footer. |
 | §7/§10: no further restrictions | The "academic use only" text is a **statement of what the sandbox is provided for and a warning**. It is not a license term and doesn't limit anyone's GPL rights; the landing page says so. Don't reword it as "licensed for non-commercial use only": that would be an extra restriction the GPL forbids. |
@@ -120,13 +120,10 @@ Where the notice appears:
 
 | Path | New or changed | License |
 |---|---|---|
-| `docker/gt-local/**` (Dockerfile, compose, manage.sh, scripts, landing page) | new | GPL-3.0 |
-| `src/Gt/DemoLoginAccount.php`, `DemoLoginAccounts.php`, `DemoLoginPickerMode.php` | new | GPL-3.0 |
-| `.github/workflows/gt-lab-image.yml` | new | GPL-3.0 |
-| `docker/release/openemr.sh` | changed: upgrade scripts are moved out of the web root instead of deleted (upstream bug fix) | GPL-3.0 |
-| `templates/login/partials/input/demo_role_picker.html.twig` | new | GPL-3.0 |
-| `templates/portal/login/demo_user_picker.html.twig` | new | GPL-3.0 |
-| `templates/login/partials/input/username.html.twig` | changed (+ notice) | GPL-3.0 |
-| `interface/login/login.php` | changed (+ notice) | GPL-3.0 |
-| `portal/index.php` | changed (+ notice) | GPL-3.0 |
+| `docker/gt-local/**` (Dockerfile, compose, manage.sh, scripts, start page, login dropdown) | new | GPL-3.0 |
 | `docs/gt-cs6440/*.md` | new | GPL-3.0 |
+| `.github/README.md`, `.github/workflows/gt-lab-image.yml` | new | GPL-3.0 |
+| `.github/workflows-upstream-disabled/*` | upstream workflows moved, unchanged | as upstream |
+| `docker/release/openemr.sh` | changed (+ notice): upgrade scripts moved out of the web root instead of deleted (upstream bug fix) | GPL-3.0 |
+
+No OpenEMR application code (PHP, templates, JavaScript) is modified.

@@ -20,6 +20,10 @@
 #
 # Usage:
 #   Called automatically by Docker CMD, but can be run manually for testing
+#
+# Modified 2026-12-27 by Tarun Chawdhury (GT CS6440 fork): upgrade scripts are
+# moved out of the web root after setup instead of deleted, and restored only
+# while a schema upgrade runs (see cleanup_setup_scripts, upgrade_site_schema).
 # ============================================================================
 
 set -euo pipefail
