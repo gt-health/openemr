@@ -127,10 +127,21 @@ run. Use the workflow instead.
 GPL: each image's labels name its source repository and commit, and that
 commit is public here. Keep the tag for as long as the image is offered.
 
-**GitHub Actions on the fork:** the fork inherits about 85 upstream workflows
-(tests, releases, bots). Most have no reason to run in a course fork, and some
-expect upstream secrets. In the repository settings, disable Actions or allow
-only `GT lab image`.
+**GitHub Actions on the fork:** keep everything except the lab image off.
+
+- On `gt-sandbox`, the about 85 upstream workflows are moved to
+  `.github/workflows-upstream-disabled/`, where GitHub never runs them. The
+  only active workflow is `gt-lab-image.yml`, which runs only by hand or on a
+  `cs6440-*` tag, never on a push or a schedule.
+- After merging upstream, run `ls .github/workflows/`: it should list only
+  `gt-lab-image.yml`.
+- `master` still holds the upstream workflows. Don't press **Sync fork** on
+  GitHub, and don't push `master`, while Actions is enabled: that push would
+  register and start them. Merge upstream locally into `gt-sandbox` instead.
+  Making `gt-sandbox` the default branch (Settings > General) adds the
+  "Run workflow" button for the lab image and shows the course README.
+- Actions policy (Settings > Actions > General): "Allow gt-health, and select
+  non-gt-health" with `actions/*,docker/*`. Leave SHA pinning off.
 
 ## What was verified (December 2026)
 
